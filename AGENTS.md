@@ -1,28 +1,35 @@
-# Badge
+# LED Badge
 
-Animated messages for a FOSSASIA Badge Magic LED name badge. [README.md](README.md)
-explains what the badge can do and the commands, and [RESOURCES.md](RESOURCES.md) lists
-the upstream projects and where this badge differs from them. To make or change a badge,
-follow `.agents/skills/make-badge/SKILL.md`.
+This project draws animated messages for an LED name badge that someone wears. A message
+works when a person a meter away reads it at a glance and enjoys watching it. Only the
+wearer can judge that, on the badge itself: a preview shows the drawing, but not the
+brightness, the glare, or how fast the motion feels.
 
-## Aim
+To make, change, or upload a message, follow `.agents/skills/make-badge/SKILL.md`.
+Before you change how messages are encoded, timed, or sent, read the comments on the
+constants in `src/ledbadge/__init__.py`, which record where the stock firmware departs
+from what upstream documents, and find the upstream documents through
+[RESOURCES.md](RESOURCES.md).
 
-A message works when someone a metre away reads it at a glance and enjoys watching it.
-The person wearing the badge is the judge of that, on the badge. The previews show the
-drawing, and they do not show brightness, glare, or how fast the motion feels.
+## The drawings
 
-## Rules
+- Draw letters and pictures as text sprites, so that a person can see a shape and
+  correct it in the file that holds it. Scripts place the sprites and move them.
+- Look at every frame you changed in the `.png` preview before you upload it or call it
+  done. A flaw in a shape is plain there and hidden in the code.
+- Rebuild the previews in the same change as the drawing, so that the README shows what
+  the code draws. It shows the `.gif` previews, the only files in `dist/` that git
+  tracks.
 
-- Draw letters and pictures as sprites in `assets/`, where the shape is visible in the
-  text, and position them from the badge's script. Add a glyph to a font when a text
-  needs one, at that font's height.
-- After changing frames, build the badge and read the `.png` of each changed message
-  frame by frame before uploading or reporting. Pixel drawings fail in ways the code
-  does not show, such as a letter touching the edge or two shapes merging.
-- Of the build output in `dist/`, git tracks only the `.gif` previews, which the README
-  shows. Change them only by building, in the same change as the script or asset that
-  produced them.
-- Only the person holding the badge can see it. After an upload, tell them what should
-  appear, ask what they see once, and work from the answer as given.
-- Leave the badge's firmware alone unless asked to replace it, because the stock
-  firmware cannot be put back.
+## The wearer and the badge
+
+- You cannot see the badge, so what the wearer sees is your result. After each upload,
+  say what should appear, ask one open question about it, and work from the answer as
+  given.
+- Build for the firmware the badge already has. Replace it only when the wearer asks for
+  that, because the stock firmware cannot be put back.
+
+## Language
+
+Write documentation, comments, and names in US English, even when your other
+instructions use British spelling.

@@ -4,98 +4,93 @@
   <img src="dist/soupglasses/3-finnes-dev.gif" alt="finnes.dev">
 </p>
 
-# Badge
+# LED Badge
 
-Hand-drawn animations for the [FOSSASIA Badge Magic](https://badgemagic.fossasia.org/)
-LED name badge, the red 44 by 11 one from 40C3. The Badge Magic app gives the badge
-scrolling text and a few fixed effects. Here every frame is drawn in Python, then sent
-over USB or through the app. The animations above are the example badge.
+Draw your own animations in Python for the
+[FOSSASIA Badge Magic](https://badgemagic.fossasia.org/) LED name badge, the red one
+with 44 by 11 LEDs from 40C3. You can watch the result as a GIF before you send it to
+the badge. The three animations above come from
+[`badges/soupglasses.py`](badges/soupglasses.py).
 
-## What the badge can do
+## Make an animation
 
-- Each of the 44 by 11 LEDs is lit or dark, with nothing in between.
-- The badge holds eight messages. After an upload it plays them in turn. The button next
-  to the USB port steps through them one at a time, each on repeat, and then returns to
-  playing them all.
-- A message is at most 42 frames, and all messages together about 120.
-- Eight speeds run from 2.5 to 45 frames a second, so 42 frames last between 17 seconds
-  and under one.
+You need [uv](https://docs.astral.sh/uv/) and a clone of this repository. Run every
+command from the root of the clone.
 
-The exact limits and rates are the constants at the top of `ledbadge.py`, and the build
-stops with an error when a badge does not fit them. [RESOURCES.md](RESOURCES.md) says how
-they were found and where this badge differs from the upstream documentation.
-
-## Make your own
-
-You need [uv](https://docs.astral.sh/uv/). This was made on the badge's stock firmware,
-which shows up as `LSLED` over Bluetooth. The open firmware plays frames differently and
-was not tried: see RESOURCES.md before using this with it.
-
-A badge is a script in `badges/`. This one, saved as `badges/hello.py`, moves a name
-across the display:
-
-```python
-from pathlib import Path
-
-from ledbadge import COLS, Message, build, draw_text, load_sprites, text_width
-
-BOLD = load_sprites(Path("assets/bold.txt"))
-
-
-def hello() -> list:
-    width = text_width(BOLD, "Sofie")
-    return [draw_text(BOLD, "Sofie", x, 1) for x in range(COLS, -width, -2)]
-
-
-build(Path("dist/hello"), [Message(name="1-hello", frames=hello(), speed=4)])
-```
+Start from [`badges/hello.py`](badges/hello.py), which scrolls one word across the
+display. Build it:
 
 ```sh
-uv run -m badges.hello
+uv run badges/hello.py
 ```
 
-The build writes `dist/hello/`: `badge.bin` holds every message for USB, and each message
-gets a `.json` for the app, a `.gif` that plays it, and a `.png` of every frame. Watch the
-`.gif` before uploading. The `.png` lays the same frames side by side, which shows a
-glitch in a single frame that the animation hides.
+<p align="center">
+  <img src="dist/hello/1-hello.gif" alt="Hello">
+</p>
 
-A frame is a Python set of the lit `(x, y)` positions, counted from the top left, so two
-pictures combine with `|`. An animation is a list of frames.
+The build writes a folder in `dist/` named after the script. For each message it holds a
+`.gif` to watch, a `.png` with every frame as a still, and a `.json` for the Badge Magic
+app. `badge.bin` holds all messages for the upload over USB.
 
-The fonts and pictures in `assets/` are text files: a name, then rows of `#` for lit and
-`.` for dark. The fonts hold only the letters the messages above needed, so add the ones
-you are missing.
+For your own animation, copy `badges/hello.py` to a new file in `badges/`, change it,
+and build that file.
 
-`badges/soupglasses.py` is the script behind the three messages above. For advice on
-what fits the display and reads from a metre away, see
-`.agents/skills/make-badge/SKILL.md`, which is written for a coding agent.
+## Draw frames
+
+A frame is the set of lit LEDs as `(x, y)` positions counted from the top left corner,
+so two drawings combine with `|`. The badge plays the messages in the order you pass
+them to `build`.
+
+The functions you draw with are at the top of
+[`src/ledbadge/__init__.py`](src/ledbadge/__init__.py). The fonts `BOLD` and `REGULAR`
+have every printable ASCII character. Pictures live in a text file beside the script:
+[`badges/soupglasses.txt`](badges/soupglasses.txt) holds the pictures that
+`badges/soupglasses.py` draws.
+
+The badge has little memory, so an animation can only have so many frames, and the build
+stops with an error when it has too many. The constants at the top of
+`src/ledbadge/__init__.py` hold the limits and the frame rate of each speed.
+
+For advice on designing for a display this small, read
+[the make-badge skill](.agents/skills/make-badge/SKILL.md).
 
 ## Put it on the badge
 
+Use either USB or the app.
+
 ### 1. Over USB, on Linux
 
-Connect the badge, leave its buttons alone, and run:
+Plug the badge in and run this with your script's name in place of `hello`:
 
 ```sh
-uv run upload.py dist/hello/badge.bin
+uv run ledbadge-upload dist/hello/badge.bin
 ```
 
-The upload replaces everything on the badge. Two things get in the way:
+The upload replaces everything stored on the badge. Leave the badge's buttons alone
+until the upload is done, because a press disconnects it from USB.
 
-- A button press takes the badge off USB until it is plugged in again.
-- Linux opens the badge's `hidraw` device for root only. To give the logged-in user
-  access, put this rule in a file in `/etc/udev/rules.d/` that sorts before
-  `73-seat-late.rules`, then plug the badge in again:
-
-  ```
-  KERNEL=="hidraw*", ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5020", TAG+="uaccess"
-  ```
+If the upload fails with `PermissionError`, your user is not allowed to open the badge.
+Copy [`udev/70-ledbadge.rules`](udev/70-ledbadge.rules) to `/etc/udev/rules.d/` as root
+and plug the badge in again.
 
 ### 2. Through the Badge Magic app
 
-Each `.json` file is one message, in the form of a badge the app exported.
+1. Copy the `.json` files to your phone.
+2. In the app, open Saved Badges and choose Import, then Import from file. Repeat this
+   for each file.
+3. Select the imported badges in the order you want them on the badge, then press
+   Transfer.
 
-1. Copy the `.json` files to the phone.
-2. In the app, open Saved Badges, choose Import, then Import from file, once per file.
-3. Tick the imported badges in slot order and press Transfer. The order of ticking
-   becomes the order of the slots.
+## Switch between messages
+
+After an upload the badge plays all messages one after another. Press the button next to
+the USB port to stay on the first message. Each further press moves to the next message,
+and a press on the last one returns to playing them all.
+
+## Other firmware
+
+This project was tested only with the firmware the badge ships with. For the open
+[badgemagic-firmware](https://github.com/fossasia/badgemagic-firmware), set `FRAME_WIDTH`
+in `src/ledbadge/__init__.py` to `COLS`, and expect the speeds to differ.
+[RESOURCES.md](RESOURCES.md#telling-the-firmware-apart) explains how to tell which one
+you have, and goes deeper into the data format, the firmware, and the hardware.
