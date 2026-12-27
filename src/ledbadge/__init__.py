@@ -3,7 +3,7 @@
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
-from itertools import batched
+from itertools import batched, pairwise
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -133,7 +133,10 @@ class Message:
                 for x in range(COLS):
                     image.paste(lit if (x, y) in frame else unlit, (x * size, y * size))
             images.append(image)
-        duration = round(1000 / FPS[self.speed - 1])
+        # A GIF times frames in hundredths of a second, so each frame ends on the nearest one.
+        tick = 100 / FPS[self.speed - 1]
+        ends = [10 * round(tick * n) for n in range(len(images) + 1)]
+        duration = [end - start for start, end in pairwise(ends)]
         images[0].save(path, save_all=True, append_images=images[1:], duration=duration, loop=0)
 
     def write_sheet(self, path: Path) -> None:
