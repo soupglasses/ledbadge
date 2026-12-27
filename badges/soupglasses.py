@@ -5,8 +5,11 @@ from pathlib import Path
 from random import Random
 
 from ledbadge import (
+    BOLD,
     COLS,
+    REGULAR,
     ROWS,
+    Font,
     Frame,
     Message,
     build,
@@ -17,10 +20,7 @@ from ledbadge import (
     text_width,
 )
 
-ROOT = Path(__file__).parent.parent
-REGULAR = load_sprites(ROOT / "assets/regular.txt")
-BOLD = load_sprites(ROOT / "assets/bold.txt")
-SPRITES = load_sprites(ROOT / "assets/sprites.txt")
+SPRITES = load_sprites(Path(__file__).with_suffix(".txt"))
 
 
 def shift(frame: Frame, dx: int, dy: int) -> Frame:
@@ -33,7 +33,7 @@ def roll(old: Frame, new: Frame) -> list[Frame]:
 
 
 def soupglasses() -> list[Frame]:
-    """Steam sweeps in soup beside "@soup", then glasses that look about, then clears."""
+    """Steam sweeps in soup beside "@soup", then glasses that look around, then clears."""
     random = Random(1)
 
     def soup(t: int) -> Frame:
@@ -58,13 +58,13 @@ def soupglasses() -> list[Frame]:
         return ahead | noise | behind
 
     soups = map(soup, count())
-    looks = (("left", 4), ("right", 4), ("left", 3), ("centre", 2), ("closed", 2), ("centre", 3))
+    looks = (("left", 4), ("right", 4), ("left", 3), ("center", 2), ("closed", 2), ("center", 3))
     return [
         *(sweep(set(), next(soups), front) for front in range(-6, COLS, 15)),
         *islice(soups, 9),
         *(sweep(next(soups), glasses("left"), front) for front in range(-6, COLS, 12)),
         *(glasses(look) for look, frames in looks for _ in range(frames)),
-        *(sweep(glasses("centre"), set(), front) for front in range(0, COLS + 15, 15)),
+        *(sweep(glasses("center"), set(), front) for front in range(0, COLS + 15, 15)),
     ]
 
 
@@ -72,10 +72,10 @@ def sofie() -> list[Frame]:
     """ "Sofie" between two sparkles rolls in, over to "she/her", and out."""
     sparkles = draw(SPRITES["sparkle-large"], 1, 0) | draw(SPRITES["sparkle-small"], 39, 7)
 
-    def wave(font: dict, text: str, y: int, t: int) -> Frame:
-        """The text centred, with the letter at position t lifted by one row."""
+    def wave(font: Font, text: str, y: int, t: int) -> Frame:
+        """The text centered, with the letter at position t lifted by one row."""
         letters = enumerate(glyphs(font, text, (COLS - text_width(font, text)) // 2))
-        return set().union(*(draw(sprite, x, y - (i == t)) for i, (sprite, x) in letters))
+        return {pixel for i, (sprite, x) in letters for pixel in draw(sprite, x, y - (i == t))}
 
     def name(t: int) -> Frame:
         return sparkles | wave(BOLD, "Sofie", 1, (t - 2) // 2)
@@ -136,10 +136,10 @@ def finnes_dev() -> list[Frame]:
 
 if __name__ == "__main__":
     build(
-        ROOT / "dist/soupglasses",
+        __file__,
         [
-            Message(name="1-soupglasses", frames=soupglasses(), speed=4),
-            Message(name="2-sofie", frames=sofie(), speed=4),
-            Message(name="3-finnes-dev", frames=finnes_dev(), speed=4),
+            Message(name="soupglasses", frames=soupglasses(), speed=4),
+            Message(name="sofie", frames=sofie(), speed=4),
+            Message(name="finnes-dev", frames=finnes_dev(), speed=4),
         ],
     )

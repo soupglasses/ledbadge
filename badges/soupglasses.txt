@@ -20,7 +20,7 @@ eye-right
 .##
 .##
 
-eye-centre
+eye-center
 .#.
 ...
 
